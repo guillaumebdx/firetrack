@@ -46,7 +46,6 @@ export default function App() {
   const [airQ, setAirQ] = useState(false);
   const [followHex, setFollowHex] = useState(null);
   const [range, setRange] = useState(null);
-  const [dataEnd, setDataEnd] = useState(null); // fin des données réelles (au-delà : prévision)
   const [t, setT] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(300);
@@ -115,21 +114,10 @@ export default function App() {
           seenAir.add(k);
           return true;
         }));
-        // plage : vols + détections de feu (le feu peut précéder le premier décollage)
+        // plage : le feu peut précéder le premier décollage, mais l'animation
+        // s'arrête au dernier vol enregistré
         let r = timeRange(list);
-        if (fs.length) {
-          const fmin = fs[0][0], fmax = fs[fs.length - 1][0];
-          r = r ? [Math.min(r[0], fmin), Math.max(r[1], fmax)] : [fmin, fmax];
-        }
-        // mode Prévision : +24 h au-delà des données réelles, uniquement si le site est "à jour"
-        // (pas de prévision sur une archive consultée bien plus tard)
-        if (r) {
-          setDataEnd(r[1]);
-          const live = Date.now() / 1000 - r[1] < 36 * 3600;
-          if (live) r = [r[0], r[1] + 24 * 3600];
-        } else {
-          setDataEnd(null);
-        }
+        if (r && fs.length) r = [Math.min(r[0], fs[0][0]), r[1]];
         setRange(r);
         if (r) {
           const first = firstLoadRef.current;
@@ -284,7 +272,6 @@ export default function App() {
     <div className="app">
       <MapView
         aircraft={aircraft} fires={fires} wind={wind} air={airQ ? air : null} t={t} speed={speed}
-        dataEnd={dataEnd}
         selectedHex={selectedHex} onSelect={onSelect}
         satelliteDay={satellite && satAvailable ? satDayStr : null}
         onJump={onJump}
@@ -297,8 +284,6 @@ export default function App() {
       )}
       <div className="night" style={{ opacity: range ? nightOpacity(t) : 0 }} />
 
-      {dataEnd && t > dataEnd && <div className="forecast-veil" />}
-
       {range && (
         <div className="bigclock">
           {new Date(t * 1000).toLocaleDateString('fr-FR', {
@@ -309,12 +294,6 @@ export default function App() {
               hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Europe/Paris',
             })}
           </span>
-          {dataEnd && t > dataEnd && (
-            <span className="forecast-badge">
-              PRÉVISION +{Math.max(1, Math.round((t - dataEnd) / 3600))} h ·
-              fiabilité {t - dataEnd < 6 * 3600 ? 'bonne' : 'moyenne'}
-            </span>
-          )}
         </div>
       )}
 
@@ -392,7 +371,7 @@ export default function App() {
                   <a href="https://www.adsb.lol" target="_blank" rel="noreferrer">adsb.lol</a>{' '}
                   (données ouvertes, licence ODbL) et{' '}
                   <a href="https://airplanes.live" target="_blank" rel="noreferrer">airplanes.live</a>.
-                  La journée en cours est rafraîchie toutes les 30 minutes.
+                  La collecte s'est achevée avec la fin de la saison des feux, le 2 septembre 2026.
                 </li>
                 <li>
                   <b>Zones de feu</b> : points chauds satellites VIIRS et MODIS,{' '}
@@ -519,7 +498,7 @@ export default function App() {
           speed={speed} onSpeed={setSpeed}
           satellite={satellite} onSatellite={setSatellite} satAvailable={satAvailable}
           airQ={airQ} onAirQ={setAirQ}
-          lastFireTs={lastFireTs} dataEnd={dataEnd}
+          lastFireTs={lastFireTs}
           onShare={() => { setPlaying(false); setShareOpen(true); }}
         />
       </footer>
