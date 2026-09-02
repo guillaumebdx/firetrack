@@ -6,6 +6,10 @@ import { indexAt, positionAt, timeRange, nearestActivityTs, countActionPasses } 
 // Départ par défaut de la timeline : 23/07 15h17 heure de Paris (13h17 UTC)
 const START_T = Date.UTC(2026, 6, 23, 13, 17, 0) / 1000;
 
+// Dernier jour rejoué : fin des incendies. Les appareils suivis volent encore
+// après, mais plus sur les feux.
+const END_DAY = '2026-08-03';
+
 // Altitude du soleil (°) au-dessus de l'horizon — approximation astronomique standard
 function sunAltitude(tSec, lat = 44.84, lon = -0.58) { // Bordeaux
   const rad = Math.PI / 180;
@@ -69,7 +73,7 @@ export default function App() {
 
   // Chargement de tous les jours disponibles, fusionnés en une timeline continue
   useEffect(() => {
-    const wanted = days.filter((d) => /^\d{4}-/.test(d));
+    const wanted = days.filter((d) => /^\d{4}-/.test(d) && d <= END_DAY);
     if (!wanted.length) { setLoading(null); return; }
     setPlaying(false);
     setLoading({ done: 0, total: wanted.length });
